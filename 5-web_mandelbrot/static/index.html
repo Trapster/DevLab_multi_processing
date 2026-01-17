@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distributed Computing - Contribute to finding Prime Numbers</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Distributed Mandelbrot Renderer</h1>
+            <p class="subtitle">Contribute your browser's computing power</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="header" style="flex-grow: 1; text-align: left; margin-bottom: 0;">
+                    <div class="status-indicator" style="justify-content: flex-start;">
+                        <span id="statusDot" class="status-dot status-idle"></span>
+                        <span id="statusText">Idle</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="coreCount">CPU Cores:</label>
+                    <select id="coreCount" class="form-select"></select>
+                </div>
+                <button id="startBtn" class="btn btn-primary">Start Contributing</button>
+                <button id="stopBtn" class="btn btn-secondary" disabled>Stop</button>
+            </div>
+
+            <div class="preview-panel">
+                <h3>Live Preview</h3>
+                <div class="image-container">
+                    <img id="mandelbrotPreview" src="/api/preview_image" alt="Mandelbrot Preview"
+                        style="max-width: 100%;">
+                </div>
+                <p><small>Preview refreshes automatically</small></p>
+                <button id="saveBtn" class="btn btn-secondary" style="margin-top: 10px;">Force Save & Download</button>
+            </div>
+
+            <div class="stats-panel">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Your Contribution</h3>
+                        <div class="stat-value" id="tasksCompleted">0</div>
+                        <div class="stat-label">Rows Calculated</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Global Progress</h3>
+                        <div class="stat-value" id="totalCompleted">0</div>
+                        <div class="stat-label">Total Rows</div>
+                        <div class="progress-bar-bg">
+                            <div id="progressBar" class="progress-bar-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-text" id="progressPercent">0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Active Workers</h3>
+                        <div class="stat-value" id="activeWorkers">0</div>
+                        <div class="stat-label">Global Contributors</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log-card">
+                <h3>Activity Log</h3>
+                <div class="log-output" id="logOutput">
+                    <!-- Logs appear here -->
+                </div>
+            </div>
+        </div>
+
+        <script src="static/worker.js"></script>
+        <script>
+            // Auto-refresh preview image
+            const img = document.getElementById('mandelbrotPreview');
+            setInterval(() => {
+                img.src = '/api/preview_image?t=' + new Date().getTime();
+            }, 2000); // Refresh every 2 seconds
+
+            // Save button handler
+            document.getElementById('saveBtn').addEventListener('click', async () => {
+                try {
+                    const response = await fetch('/api/save_results', { method: 'POST' });
+                    const data = await response.json();
+                    if (data.success) {
+                        // Trigger download
+                        const link = document.createElement('a');
+                        link.href = data.download_url;
+                        link.download = data.filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+
+                        log(`Saved and downloaded ${data.filename}`, 'success');
+                    }
+                } catch (error) {
+                    console.error('Error saving:', error);
+                }
+            });
+        </script>
+    </div>
+
+    <!-- Load Pyodide for running Python in the browser -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+    <script src="/static/worker.js"></script>
+</body>
+
+</html>
